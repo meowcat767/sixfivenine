@@ -1,12 +1,57 @@
-<vbox style="padding: 5px;">
-    <style>
-        .button {
-            font-size: 20px;
-        }
-    </style>
-    <hbox>
-        <button text="Click Me!" id="button1" style="color: red;" />
-        <button text="Click Me!" id="button2" style="color: green;" />
-        <button text="Click Me!" onclick="this.text='Thanks!'" style="color: blue;" />
-    </hbox>    
+<?xml version="1.0" encoding="utf-8"?>
+<vbox width="100%" height="100%"
+    style="background-color: #17191f;">
+
+    <spacer/>
+
+    <vbox width="420px"
+        horizontalAlign="center"
+        style="background-color: #23262f; padding: 32px;">
+
+        <label text="659"
+            style="font-size: 36px; font-weight: bold; color: #ffffff;"/>
+
+        <label text="Welcome!"
+            style="font-size: 22px; color: #ffffff;"/>
+
+        <label text="Sign in to Fluxer to continue"
+            style="font-size: 14px; color: #aeb3c0;"/>
+
+        <spacer height="20px"/>
+
+        <label text="Email or username"
+            style="color: #d9dce5;"/>
+
+        <textfield id="loginField"
+            width="100%"
+            placeholder="Enter your email or username"/>
+
+        <label text="Password"
+            style="color: #d9dce5;"/>
+
+        <passwordfield id="passwordField"
+            width="100%"
+            placeholder="Enter your password"/>
+
+        <spacer height="16px"/>
+
+        <button id="loginButton"
+            text="Log In"
+            width="100%"
+            height="45px"/>
+
+        <label id="statusLabel"
+            text=""
+            width="100%"
+            style="color: #f38ba8;"/>
+
+        <spacer height="20px"/>
+
+        <label text="This client is not official and is not affiliated with the official Fluxer service."
+            style="font-size: 12px; color: #777d8c;"/>
+
+    </vbox>
+
+    <spacer/>
+
 </vbox>
