@@ -29,8 +29,9 @@
         <label text="Password"
             style="color: #d9dce5;"/>
 
-        <passwordfield id="passwordField"
+        <textfield id="passwordField"
             width="100%"
+            password="true"
             placeholder="Enter your password"/>
 
         <spacer height="16px"/>
