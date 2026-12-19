@@ -11,6 +11,7 @@ struct AuthState {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "CamelCase")]
 struct LoginRequest {
     login: String,
     password: String,
@@ -18,6 +19,7 @@ struct LoginRequest {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "CamelCase")]
 struct MfaRequest {
     ticket: String,
     code: String,
