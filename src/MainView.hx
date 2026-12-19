@@ -134,7 +134,7 @@ class MainView extends VBox {
     private function stopAuthorizationPolling():Void {
         if (authPollTimer != null) {
             authPollTimer.stop();
-            authPollTImer = null;
+            authPollTimer = null;
         }
     }
 
