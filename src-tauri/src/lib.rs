@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::Mutex;
 use tauri::State;
+use altcha::{Challenge, SolveChallengeOptions, solve_challenge};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 
 struct AuthState {
     api_base: Mutex<String>,
@@ -11,7 +13,7 @@ struct AuthState {
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "CamelCase")]
+#[serde(rename_all = "camelCase")]
 struct LoginRequest {
     login: String,
     password: String,
@@ -19,7 +21,7 @@ struct LoginRequest {
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "CamelCase")]
+#[serde(rename_all = "camelCase")]
 struct MfaRequest {
     ticket: String,
     code: String,
