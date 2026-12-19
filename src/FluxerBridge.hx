@@ -1,0 +1,54 @@
+
+package ;
+
+import js.Syntax;
+
+class FluxerBridge {
+    public static function login(
+        username:String,
+        password:String,
+        captchaToken:String,
+        onSuccess:Dynamic->Void,
+        onError:String->Void
+    ):Void {
+        var promise = Syntax.code(
+            "window.__TAURI__.core.invoke('fluxer_login', { request: { login: {0}, password: {1}, captchaToken: {2} } })",
+            username,
+            password,
+            captchaToken
+        );
+
+        Syntax.code(
+            "{0}.then({1}).catch(function(e) { {2}(String(e)); })",
+            promise,
+            onSuccess,
+            onError
+        );
+    }
+
+    public static function submitMFA(
+        ticket:String,
+        code:String,
+        onSuccess:Dynamic->Void,
+        onError:String->Void
+    ):Void {
+        var promise = Syntax.code(
+            "window.__TAURI__.core.invoke('fluxer_mfa', { request: { ticket: {0}, code: {1} } })",
+            ticket,
+            code
+        );
+
+        Syntax.code(
+            "{0}.then({1}).catch(function(e) { {2}(String(e)); })",
+            promise,
+            onSuccess,
+            onError
+        );
+    }
+
+    public static function logout():Void {
+        Syntax.code(
+            "window.__TAURI__.core.invoke('fluxer_logout')"
+        );
+    }
+}

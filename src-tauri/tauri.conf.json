@@ -9,6 +9,7 @@
     "beforeBuildCommand": "haxe html5.hxml"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "Fluxer",
