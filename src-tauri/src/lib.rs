@@ -36,6 +36,42 @@ struct AuthResponse {
     methods: Option<Value>,
 }
 
+
+#[tauri::command]
+async fn fluxer_solve_captcha(
+    challenge: serde_json::Value,
+) -> Result<String, String> {
+    // Run proof-of-work off the async executor thread.
+    tokio::task::spawn_blocking(move || {
+        let challenge: Challenge =
+            serde_json::from_value(challenge)
+                .map_err(|e| format!("Invalid ALTCHA challenge: {e}"))?;
+
+        let solution = solve_challenge(
+            SolveChallengeOptions::new(&challenge)
+        )
+        .map_err(|e| format!("ALTCHA solver failed: {e}"))?
+        .ok_or_else(|| {
+            "ALTCHA solving timed out after 90 seconds".to_string()
+        })?;
+
+        // Fluxer expects:
+        // Base64(JSON({ challenge, solution }))
+        let payload = serde_json::json!({
+            "challenge": challenge,
+            "solution": solution
+        });
+
+        let json = serde_json::to_vec(&payload)
+            .map_err(|e| format!("Could not serialize solution: {e}"))?;
+
+        Ok(STANDARD.encode(json))
+    })
+    .await
+    .map_err(|e| format!("ALTCHA worker failed: {e}"))?
+}
+
+
 fn response(
     kind: &str,
     message: Option<String>,
@@ -267,7 +303,8 @@ pub fn run() {
             fluxer_login,
             fluxer_mfa,
             fluxer_logout,
-            fluxer_get_session
+            fluxer_get_session,
+            fluxer_solve_captcha
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

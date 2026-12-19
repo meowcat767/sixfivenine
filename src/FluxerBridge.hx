@@ -51,4 +51,22 @@ class FluxerBridge {
             "window.__TAURI__.core.invoke('fluxer_logout')"
         );
     }
+
+    public static function solveCaptcha(
+    challenge:Dynamic,
+    onSuccess:String->Void,
+    onError:String->Void
+    ):Void {
+    var promise = Syntax.code(
+        "window.__TAURI__.core.invoke('fluxer_solve_captcha', { challenge: {0} })",
+        challenge
+    );
+
+    Syntax.code(
+        "{0}.then({1}).catch(function(e) { {2}(String(e)); })",
+        promise,
+        onSuccess,
+        onError
+    );
+}
 }
