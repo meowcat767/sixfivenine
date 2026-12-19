@@ -117,13 +117,6 @@ async fn parse_auth_body(
     status: reqwest::StatusCode,
     body: Value,
 ) -> Result<AuthResponse, String> {
-
-    let status = res.status();
-    let body: Value = res
-        .json()
-        .await
-        .unwrap_or_else(|_| json!({}));
-
     if status.is_success() {
         if let Some(token) = body["token"].as_str() {
             let token = token.to_string();
@@ -258,6 +251,21 @@ async fn solve_altcha(challenge_json: Value) -> Result<String, String> {
     .map_err(|e| format!("ALTCHA worker error: {e}"))?
 }
 
+async fn parse_auth_response(
+    _client: &Client,
+    state: &AuthState,
+    _api: &str,
+    res: reqwest::Response,
+) -> Result<AuthResponse, String> {
+    let status = res.status();
+    let body: Value = res
+        .json()
+        .await
+        .map_err(|e| format!("Invalid auth response: {e}"))?;
+
+    parse_auth_body(state, status, body).await
+}
+
 #[tauri::command]
 async fn fluxer_login(
     request: LoginRequest,
@@ -320,7 +328,7 @@ async fn fluxer_login(
             continue;
         }
 
-        return parse_auth_body(&state, status, body);
+        return parse_auth_body(&state, status, body).await;
     }
 
     Err("Login retry loop ended unexpectedly".into())
