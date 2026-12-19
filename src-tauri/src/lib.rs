@@ -39,6 +39,88 @@ struct AuthResponse {
 }
 
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct IPAuthorizationRequest {
+    ticket: String,
+}
+
+#[tauri::command]
+async fn fluxer_poll_ip_authorization(
+    request: IPAuthorizationRequest,
+    state: State<'_, AuthState>,
+) -> Result<AuthResponse, String> {
+    let api = state.api_base.lock().unwrap().clone();
+
+    if api.is_empty() {
+        return Err("API has not been discovered yet".into());
+    }
+
+    let client = Client::new();
+
+    let res = client
+        .get(format!("{api}/v1/auth/ip-authorization/poll"))
+        .query(&[("ticket", request.ticket.as_str())])
+        .send()
+        .await
+        .map_err(|e| format!("IP authorization polling failed: {e}"))?;
+
+    let status = res.status();
+
+    let body: Value = res
+        .json()
+        .await
+        .map_err(|e| format!("Invalid IP authorization response: {e}"))?;
+
+    if !status.is_success() {
+        let message = body["message"]
+            .as_str()
+            .unwrap_or("IP authorization failed");
+
+        return Ok(response(
+            "error",
+            Some(message.to_string()),
+            None,
+            None,
+            None,
+            None,
+            None,
+        ));
+    }
+
+    if body["completed"].as_bool() == Some(true) {
+        let token = body["token"]
+            .as_str()
+            .ok_or_else(|| "Authorization completed without a token".to_string())?
+            .to_string();
+
+        let user = body.get("user").cloned();
+
+        *state.token.lock().unwrap() = Some(token.clone());
+
+        return Ok(response(
+            "success",
+            None,
+            Some(token),
+            user,
+            None,
+            None,
+            None,
+        ));
+    }
+
+    Ok(response(
+        "pending",
+        Some("Waiting for email approval...".into()),
+        None,
+        None,
+        Some(request.ticket),
+        None,
+        None,
+    ))
+}
+
+
 #[tauri::command]
 async fn fluxer_solve_captcha(
     challenge: serde_json::Value,
@@ -388,7 +470,8 @@ pub fn run() {
             fluxer_mfa,
             fluxer_logout,
             fluxer_get_session,
-            fluxer_solve_captcha
+            fluxer_solve_captcha,
+            fluxer_poll_ip_authorization
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

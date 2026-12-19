@@ -1,15 +1,15 @@
-
 package ;
 
-import haxe.Http;
-import haxe.Json;
+import haxe.Timer;
 
 import haxe.ui.containers.VBox;
-import haxe.ui.events.MouseEvent;
 
 @:build(haxe.ui.ComponentBuilder.build("assets/main-view.xml"))
 class MainView extends VBox {
-    public function new() {
+    private var authTicket:String = "";
+    private var authPollTimer:Timer;
+
+    private function new() {
         super();
 
         loginButton.onClick = function(e) {
@@ -21,81 +21,127 @@ class MainView extends VBox {
         var username = StringTools.trim(loginField.text);
         var password = passwordField.text;
 
-        if (username == "" || password == "") {
-            statusLabel.text = "Please enter your username and password.";
+        if (username == "" || password == "")
+        {
+            statusLabel.text = "Please enter your username and password!";
             return;
         }
 
         loginButton.disabled = true;
         statusLabel.text = "Connecting to Fluxer...";
 
-        // Discover the public API endpoint instead of hardcoding it.
-        var discovery = new Http("https://fluxer.app/.well-known/fluxer");
+        FluxerBridge.login(
+            username,
+            password,
+            null,
+            onLoginSuccess,
+            onLoginError
+        );
+    }
 
-        discovery.onError = function(error) {
-            finishLogin("Could not connect: " + error);
-        };
+    private function onLoginSuccess(result:Dynamic):Void {
+        if (result == null || !Reflect.hasField(result, "kind")) {
+            finishLogin("Invalid authentication response.");
+            return;
+        }
 
-        discovery.onData = function(data) {
-            try {
-                var result:Dynamic = Json.parse(data);
-                var endpoints:Dynamic = Reflect.field(result, "endpoints");
-                var api:String = Reflect.field(endpoints, "api_public");
+        switch (result.kind) {
+            case "success":
+                statusLabel.text = "Login Successful!";
+                // The Rust backend now owns the session token.
+                // TODO: Switch to the authenticated client view.
+            case "mfa":
+                authTicket = result.ticket;
 
-                if (api == null || api == "") {
-                    finishLogin("Could not find the Fluxer API.");
+                statusLabel.text = "Multi-factor authentication required.";
+                // TODO: MFA screen
+                loginButton.disabled = false;
+            case "ip_auth":
+                if (result.ticket == null) {
+                    finishLogin("IP authorization response had no ticket.");
+                    return;
+                }
+                beginIPAuthorization(result.ticket);
+            case "capcha":
+                finishLogin("CAPCHA verification is required.");
+            case "error":
+                finishLogin(result.message != null ? result.message : "Login failed.");
+            default:
+                finishLogin("Unexpected authentication state: " + result.kind);
+        }
+    }
+
+    private function onLoginError(error:String):Void {
+        finishLogin("Connection error: " + error);
+    }
+
+    private function beginIPAuthorization(ticket:String):Void {
+        authTicket = ticket;
+
+        statusLabel.text =
+            "Check your email to approve this login.\n" +
+            "Waiting for authorization...";
+        
+        loginButton.disabled = true;
+        pollIPAuthorization();
+    }
+
+    private function pollIPAuthorization():Void {
+        FluxerBridge.pollIPAuthorization(
+            authTicket,
+            function(result:Dynamic) {
+                if (result == null) {
+                    scheduleAuthorizationPoll();
                     return;
                 }
 
-                sendLogin(api, username, password);
-            } catch (error:Dynamic) {
-                finishLogin("Invalid API discovery response.");
-            }
-        };
+                switch (result.kind) {
+                    case "success":
+                        stopAuthorizationPolling();
+                        statusLabel.text = "Login Successful!";
 
-        discovery.request();
+                        // TODO: switch to the authenticated state.
+                    case "pending":
+                        scheduleAuthorizationPoll();
+                    case "error":
+                        stopAuthorizationPolling();
+
+                        finishLogin(
+                            result.message != null
+                            ? result.message
+                            : "IP Authorization failed."
+                        );
+                    default:
+                        scheduleAuthorizationPoll();
+                }
+            },
+            function(error:String) {
+                // Temporary polling errors should not immediately
+                // cancel an authorization that is still pending.
+                scheduleAuthorizationPoll();
+            }
+
+        );
     }
 
-    private function sendLogin(
-        api:String,
-        username:String,
-        password:String
-    ):Void {
-        var request = new Http(api + "/v1/auth/login");
+    private function scheduleAuthorizationPoll():Void {
+        stopAuthorizationPolling();
+        authPollTimer = Timer.delay(function () {
+            pollIPAuthorization();
+        }, 2000);
+    }
 
-        request.setHeader("Content-Type", "application/json");
-
-        request.setPostData(Json.stringify({
-            login: username,
-            password: password
-        }));
-
-        request.onError = function(error) {
-            finishLogin("Connection error: " + error);
-        };
-
-        request.onData = function(data) {
-            try {
-                var result:Dynamic = Json.parse(data);
-
-                if (Reflect.hasField(result, "token")) {
-                    // Keep the token in memory for now.
-                    statusLabel.text = "Login successful!";
-                } else if (Reflect.hasField(result, "mfa")) {
-                    finishLogin("Multi-factor authentication required.");
-                } else {
-                    finishLogin("Login failed. Check your credentials.");
-                }
-            } catch (error:Dynamic) {
-                finishLogin("Could not process the server response.");
-            }
-        };
-
-        request.request(true);
+    private function stopAuthorizationPolling():Void {
+        if (authPollTimer != null) {
+            authPollTimer.stop();
+            authPollTImer = null;
+        }
     }
 
     private function finishLogin(message:String):Void {
-        loginButton.disabled = false;
+        stopAuthorizationPolling();
+
+        loginButton.disabled = true;
         statusLabel.text = message;
     }
 }
