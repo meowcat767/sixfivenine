@@ -126,9 +126,90 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
 
+  openfl:
+    name: Experimental OpenFL (${{ matrix.platform }})
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            target: linux
+            os: ubuntu-latest
+          - platform: mac
+            target: mac
+            os: macos-latest
+          - platform: windows
+            target: windows
+            os: windows-latest
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Haxe
+        uses: HaxeFoundation/setup-haxe@v2
+        with:
+          haxe-version: "4.3.7"
+
+      - name: Install OpenFL libraries
+        run: |
+          haxelib install lime --always
+          haxelib install openfl --always
+          haxelib install actuate --always
+          haxelib install haxeui-core --always
+          haxelib install haxeui-openfl --always
+
+      - name: Install Linux OpenFL dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxrandr-dev libxi-dev libasound2-dev
+
+      - name: Create OpenFL prerelease version
+        id: openfl-version
+        shell: bash
+        run: |
+          month=$(date -u +%b | tr '[:lower:]' '[:upper:]')
+          day=$(date -u +%d)
+          year=$(date -u +%Y)
+          short_sha="${GITHUB_SHA:0:7}"
+          echo "tag=${month}-${day}-${year}-${short_sha}" >> "$GITHUB_OUTPUT"
+
+      - name: Build experimental OpenFL app
+        run: haxelib run lime build ${{ matrix.target }} -release
+
+      - name: Create Linux OpenFL archive
+        if: matrix.platform == 'linux'
+        run: |
+          mkdir -p openfl-artifacts
+          tar -czf openfl-artifacts/659-openfl-${{ steps.openfl-version.outputs.tag }}-linux.tar.gz -C build/openfl/linux/bin .
+
+      - name: Create macOS OpenFL archive
+        if: matrix.platform == 'mac'
+        run: |
+          mkdir -p openfl-artifacts
+          ditto -c -k --sequesterRsrc --keepParent build/openfl/mac/bin openfl-artifacts/659-openfl-${{ steps.openfl-version.outputs.tag }}-mac.zip
+
+      - name: Create Windows OpenFL archive
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force openfl-artifacts | Out-Null
+          Compress-Archive -Path build/openfl/windows/bin/* -DestinationPath "openfl-artifacts/659-openfl-${{ steps.openfl-version.outputs.tag }}-windows.zip"
+
+      - name: Upload experimental OpenFL build
+        uses: actions/upload-artifact@v4
+        with:
+          name: openfl-${{ matrix.platform }}-bundle
+          if-no-files-found: error
+          path: openfl-artifacts/*
+
   publish:
     name: Publish prerelease
-    needs: build
+    needs: [ build, openfl ]
     runs-on: ubuntu-latest
 
     steps:
@@ -160,6 +241,30 @@ jobs:
           name: windows-bundle
           path: artifacts/windows
 
+      - name: Download experimental Linux OpenFL build
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: openfl-linux-bundle
+          path: artifacts/openfl/linux
+          if-no-artifact-found: warn
+
+      - name: Download experimental macOS OpenFL build
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: openfl-mac-bundle
+          path: artifacts/openfl/mac
+          if-no-artifact-found: warn
+
+      - name: Download experimental Windows OpenFL build
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: openfl-windows-bundle
+          path: artifacts/openfl/windows
+          if-no-artifact-found: warn
+
       - name: List release bundles
         run: find artifacts -type f -maxdepth 3 -print
 
@@ -175,3 +280,4 @@ jobs:
             artifacts/linux/**/*
             artifacts/mac/**/*
             artifacts/windows/**/*
+            artifacts/openfl/**/*
