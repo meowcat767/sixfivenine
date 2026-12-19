@@ -9,7 +9,7 @@ class MainView extends VBox {
     private var authTicket:String = "";
     private var authPollTimer:Timer;
 
-    private function new() {
+    public function new() {
         super();
 
         loginButton.onClick = function(e) {
