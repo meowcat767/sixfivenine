@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "659",
   "version": "0.1.0",
-  "identifier": "com.tauri.dev",
+  "identifier": "com.meowcat767.sixfivenine",
   "build": {
     "frontendDist": "../build/html5",
     "beforeDevCommand": "haxe html5.hxml",
