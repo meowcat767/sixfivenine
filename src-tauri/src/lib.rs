@@ -112,12 +112,12 @@ async fn discover_api(client: &Client) -> Result<String, String> {
         .ok_or_else(|| "Public API endpoint missing".to_string())
 }
 
-async fn parse_auth_response(
-    client: &Client,
+async fn parse_auth_body(
     state: &AuthState,
-    api: &str,
-    res: reqwest::Response,
+    status: reqwest::StatusCode,
+    body: Value,
 ) -> Result<AuthResponse, String> {
+
     let status = res.status();
     let body: Value = res
         .json()
@@ -223,35 +223,109 @@ async fn parse_auth_response(
     }
 }
 
+
+async fn solve_altcha(challenge_json: Value) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || {
+        let challenge: Challenge = serde_json::from_value(
+            challenge_json.clone()
+        ).map_err(|e| format!("Invalid ALTCHA challenge: {e}"))?;
+
+        let solution = solve_challenge(
+            SolveChallengeOptions::new(&challenge)
+        )
+        .map_err(|e| format!("ALTCHA solver error: {e}"))?
+        .ok_or_else(|| {
+            "ALTCHA solver timed out after 90 seconds".to_string()
+        })?;
+
+        let payload = json!({
+            "challenge": challenge_json,
+            "solution": solution
+        });
+
+        let encoded = STANDARD.encode(
+            serde_json::to_vec(&payload)
+                .map_err(|e| format!("ALTCHA serialization error: {e}"))?
+        );
+
+        if encoded.len() > 4096 {
+            return Err("ALTCHA token exceeds the API limit".to_string());
+        }
+
+        Ok(encoded)
+    })
+    .await
+    .map_err(|e| format!("ALTCHA worker error: {e}"))?
+}
+
 #[tauri::command]
 async fn fluxer_login(
     request: LoginRequest,
     state: State<'_, AuthState>,
 ) -> Result<AuthResponse, String> {
     let client = Client::new();
-
     let api = discover_api(&client).await?;
 
     *state.api_base.lock().unwrap() = api.clone();
 
-    let mut req = client
-        .post(format!("{api}/v1/auth/login"))
-        .json(&json!({
-            "login": request.login,
-            "password": request.password
-        }));
+    let mut captcha_token: Option<String> = None;
 
-    if let Some(captcha) = request.captcha_token {
-        req = req.header("X-Captcha-Token", captcha);
+    // Initial request plus up to two CAPTCHA retries.
+    for attempt in 0..3 {
+        let mut req = client
+            .post(format!("{api}/v1/auth/login"))
+            .json(&json!({
+                "login": request.login,
+                "password": request.password
+            }));
+
+        if let Some(ref token) = captcha_token {
+            req = req.header("X-Captcha-Token", token);
+        }
+
+        let res = req
+            .send()
+            .await
+            .map_err(|e| format!("Login request failed: {e}"))?;
+
+        let status = res.status();
+
+        let body: Value = res
+            .json()
+            .await
+            .map_err(|e| format!("Invalid login response: {e}"))?;
+
+        let code = body["code"].as_str().unwrap_or("");
+
+        if code == "CAPTCHA_REQUIRED" || code == "INVALID_CAPTCHA" {
+            if attempt == 2 {
+                return Ok(response(
+                    "error",
+                    Some("CAPTCHA retry limit reached".into()),
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                ));
+            }
+
+            let challenge = body
+                .get("altcha_challenge")
+                .cloned()
+                .ok_or_else(|| "CAPTCHA response missing challenge".to_string())?;
+
+            captcha_token = Some(solve_altcha(challenge).await?);
+
+            continue;
+        }
+
+        return parse_auth_body(&state, status, body);
     }
 
-    let res = req
-        .send()
-        .await
-        .map_err(|e| format!("Login request failed: {e}"))?;
-
-    parse_auth_response(&client, &state, &api, res).await
+    Err("Login retry loop ended unexpectedly".into())
 }
+
 
 #[tauri::command]
 async fn fluxer_mfa(
