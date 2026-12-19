@@ -32,10 +32,13 @@ jobs:
         with:
           haxe-version: "4.3.7"
 
-      - name: Install HaxeUI
+      - name: Install Haxe libraries
         run: |
           haxelib install haxeui-core --always
           haxelib install haxeui-html5 --always
+
+      - name: Compile Haxe frontend
+        run: haxe html5.hxml
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
