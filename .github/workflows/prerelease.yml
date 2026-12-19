@@ -76,6 +76,28 @@ jobs:
         if: matrix.platform == 'windows'
         run: npx tauri build --bundles nsis
 
+      - name: Apply prerelease version to bundle names
+        shell: bash
+        run: |
+          month=$(date -u +%b | tr '[:lower:]' '[:upper:]')
+          day=$(date -u +%d)
+          year=$(date -u +%Y)
+          short_sha="${GITHUB_SHA:0:7}"
+          version="${month}-${day}-${year}-${short_sha}"
+
+          find src-tauri/target/release/bundle \
+            -type f \
+            \( -name "*.deb" -o -name "*.AppImage" -o -name "*.dmg" -o -name "*.exe" -o -name "*.msi" \) \
+            -print0 |
+          while IFS= read -r -d '' file; do
+            directory="${file%/*}"
+            filename="${file##*/}"
+            renamed="${filename//659_0.1.0/659_${version}}"
+            if [ "$filename" != "$renamed" ]; then
+              mv "$file" "$directory/$renamed"
+            fi
+          done
+
       - name: Upload Linux bundles
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
