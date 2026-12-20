@@ -179,7 +179,7 @@ class MainView extends VBox {
     private function chooseLoginBackground():Void {
         var imageNumber = Std.random(41) + 1;
 
-        var filename = "assets/static/img/DSCN" + StringTools.lpad(Std.string(imageNumber) "0", 4) + ".jpg";
+        var filename = "assets/static/img/DSCN" + StringTools.lpad(Std.string(imageNumber), "0", 4) + ".jpg";
 
         loginBackground.resource = filename;
     }
