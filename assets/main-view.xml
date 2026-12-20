@@ -1,12 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vbox width="100%" height="100%"
+<absolute id="loginRoot" width="100%" height="100%"
     style="background-color: #17191f;">
 
-    <spacer/>
 
-    <vbox width="420px"
+    <image id="loginBackground"
+        left="0"
+        top="0"
+        width="100%"
+        height="100%"
+        scaleMode="fill"/>
+
+
+    <component id="backgroundOverlay"
+        left="0"
+        top="0"
+        width="100%"
+        height="100%"
+        style="background-color: #17191f; opacity: 0.55;"/>
+
+    <vbox id="loginCard"
+        width="420px"
         horizontalAlign="center"
-        style="background-color: #23262f; padding: 32px;">
+        style="background-color: #23262f; padding: 32px;"
+        left="50%"
+        top="50%">
 
         <label text="659"
             style="font-size: 36px; font-weight: bold; color: #ffffff;"/>
@@ -41,7 +58,6 @@
             width="100%"
             height="45px"/>
 
-        <!-- MFA section -->
         <vbox id="mfaPanel"
             width="100%"
             hidden="true">
@@ -75,6 +91,4 @@
 
     </vbox>
 
-    <spacer/>
-
-</vbox>
+</absolute>

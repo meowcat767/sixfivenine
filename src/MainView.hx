@@ -12,6 +12,8 @@ class MainView extends VBox {
     public function new() {
         super();
 
+        chooseLoginBackground();
+
         loginButton.onClick = function(e) {
             login();
         };
@@ -172,5 +174,13 @@ class MainView extends VBox {
             statusLabel.text = error;
         }
         );
+    }
+
+    private function chooseLoginBackground():Void {
+        var imageNumber = Std.random(41) + 1;
+
+        var filename = "assets/static/img/DSCN" + StringTools.lpad(Std.string(imageNumber) "0", 4) + ".jpg";
+
+        loginBackground.resource = filename;
     }
 }
