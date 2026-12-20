@@ -120,9 +120,9 @@ jobs:
           short_sha="${GITHUB_SHA:0:7}"
           version="${month}-${day}-${year}-${short_sha}"
           mkdir -p src-tauri/target/release/raw
-          app_path=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name "*.app" -print -quit)
-          test -n "$app_path"
-          ditto -c -k --sequesterRsrc --keepParent "$app_path" "src-tauri/target/release/raw/659-${version}-mac.zip"
+          test -f src-tauri/target/release/app
+          chmod +x src-tauri/target/release/app
+          zip -j "src-tauri/target/release/raw/659-${version}-mac.zip" src-tauri/target/release/app
 
       - name: Package raw Windows executable
         if: matrix.platform == 'windows'
