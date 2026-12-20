@@ -45,13 +45,42 @@ jobs:
         shell: bash
         run: |
           mkdir -p build/html5
-          printf '%s\n' \
-            '<!doctype html>' \
-            '<html lang="en">' \
-            '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>659</title></head>' \
-            '<body><script src="Main.js"></script></body>' \
-            '</html>' \
-            > build/html5/index.html -v
+          cat > build/html5/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>659</title>
+              <style>
+                  html, body {
+                      width: 100%;
+                      height: 100%;
+                      margin: 0;
+                      overflow: hidden;
+                      background: #17191f;
+                      color: white;
+                  }
+              </style>
+          </head>
+          <body>
+              <pre id="runtime-error" style="display:none; margin:20px; white-space:pre-wrap;"></pre>
+              <script>
+                  window.addEventListener("error", function(event) {
+                      var output = document.getElementById("runtime-error");
+                      output.style.display = "block";
+                      output.textContent = "659 runtime error:\n" + (event.message || event.error || "Unknown error");
+                  });
+                  window.addEventListener("unhandledrejection", function(event) {
+                      var output = document.getElementById("runtime-error");
+                      output.style.display = "block";
+                      output.textContent = "659 runtime error:\n" + (event.reason || "Unhandled promise rejection");
+                  });
+              </script>
+              <script src="Main.js"></script>
+          </body>
+          </html>
+          EOF -v
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
