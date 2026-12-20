@@ -41,6 +41,28 @@
             width="100%"
             height="45px"/>
 
+        <!-- MFA section -->
+        <vbox id="mfaPanel"
+            width="100%"
+            hidden="true">
+
+            <label text="Two-factor authentication"
+                style="font-size: 18px; color: #ffffff;"/>
+
+            <label text="Enter the authentication code from your app."
+                style="color: #aeb3c0;"/>
+
+            <textfield id="mfaCodeField"
+                width="100%"
+                placeholder="6-digit code"/>
+
+            <button id="mfaSubmitButton"
+                text="Verify Code"
+                width="100%"
+                height="40px"/>
+
+        </vbox>
+
         <label id="statusLabel"
             text=""
             width="100%"

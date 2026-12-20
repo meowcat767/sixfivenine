@@ -15,6 +15,11 @@ class MainView extends VBox {
         loginButton.onClick = function(e) {
             login();
         };
+
+        mfaPanel.hidden = true;
+        mfaSubmitButton.onClick = function(e) {
+            submitMFA();
+        }
     }
 
     private function login():Void {
@@ -54,8 +59,10 @@ class MainView extends VBox {
                 authTicket = result.ticket;
 
                 statusLabel.text = "Multi-factor authentication required.";
-                // TODO: MFA screen
-                loginButton.disabled = false;
+                loginButton.disabled = true;
+                mfaPanel.hidden = false;
+
+                statusLabel.text = "Enter your MFA authentication code.";
             case "ip_auth":
                 if (result.ticket == null) {
                     finishLogin("IP authorization response had no ticket.");
@@ -143,5 +150,27 @@ class MainView extends VBox {
 
         loginButton.disabled = true;
         statusLabel.text = message;
+    }
+
+    private function submitMFA():Void {
+        var code = StringTools.trim(mfaCodeField.text);
+
+        if (code == "" || code == null) {
+            statusLabel.text = "Enter your authentication code.";
+            return;
+        }
+
+        mfaSubmitButton.disabled = true;
+        statusLabel.text = "Verifying code...";
+
+        FluxerBridge.submitMFA(authTicket, code, function(result:Dynamic) {
+            mfaSubmitButton.disabled = false;
+            onLoginSuccess(result);
+        },
+        function(error:String) {
+            mfaSubmitButton.disabled = true;
+            statusLabel.text = error;
+        }
+        );
     }
 }
