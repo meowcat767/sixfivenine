@@ -98,6 +98,44 @@ jobs:
             fi
           done
 
+      - name: Package raw Linux executable
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          month=$(date -u +%b | tr '[:lower:]' '[:upper:]')
+          day=$(date -u +%d)
+          year=$(date -u +%Y)
+          short_sha="${GITHUB_SHA:0:7}"
+          version="${month}-${day}-${year}-${short_sha}"
+          mkdir -p src-tauri/target/release/raw
+          tar -czf "src-tauri/target/release/raw/659-${version}-linux-x64.tar.gz" -C src-tauri/target/release app
+
+      - name: Package raw macOS executable
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          month=$(date -u +%b | tr '[:lower:]' '[:upper:]')
+          day=$(date -u +%d)
+          year=$(date -u +%Y)
+          short_sha="${GITHUB_SHA:0:7}"
+          version="${month}-${day}-${year}-${short_sha}"
+          mkdir -p src-tauri/target/release/raw
+          app_path=$(find src-tauri/target/release/bundle/macos -maxdepth 1 -name "*.app" -print -quit)
+          test -n "$app_path"
+          ditto -c -k --sequesterRsrc --keepParent "$app_path" "src-tauri/target/release/raw/659-${version}-mac.zip"
+
+      - name: Package raw Windows executable
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $month = (Get-Date).ToUniversalTime().ToString("MMM").ToUpperInvariant()
+          $day = (Get-Date).ToUniversalTime().ToString("dd")
+          $year = (Get-Date).ToUniversalTime().ToString("yyyy")
+          $shortSha = $env:GITHUB_SHA.Substring(0, 7)
+          $version = "$month-$day-$year-$shortSha"
+          New-Item -ItemType Directory -Force src-tauri/target/release/raw | Out-Null
+          Copy-Item src-tauri/target/release/app.exe "src-tauri/target/release/raw/659-$version-windows-x64.exe"
+
       - name: Upload Linux bundles
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v4
@@ -107,6 +145,7 @@ jobs:
           path: |
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/raw/*.tar.gz
 
       - name: Upload macOS bundles
         if: matrix.platform == 'mac'
@@ -114,7 +153,9 @@ jobs:
         with:
           name: mac-bundle
           if-no-files-found: error
-          path: src-tauri/target/release/bundle/dmg/*.dmg
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/raw/*.zip
 
       - name: Upload Windows bundles
         if: matrix.platform == 'windows'
@@ -125,6 +166,7 @@ jobs:
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/raw/*.exe
 
   publish:
     name: Publish prerelease

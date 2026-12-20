@@ -2,10 +2,10 @@ package ;
 
 import haxe.Timer;
 
-import haxe.ui.containers.VBox;
+import haxe.ui.containers.Absolute;
 
 @:build(haxe.ui.ComponentBuilder.build("assets/main-view.xml"))
-class MainView extends VBox {
+class MainView extends Absolute {
     private var authTicket:String = "";
     private var authPollTimer:Timer;
 
