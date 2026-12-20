@@ -89,7 +89,7 @@ class FluxerBridge {
     public static function pollIPAuthorization(ticket:String, onSuccess:Dynamic->Void, onError:String->Void):Void {
 #if js
         var promise = Syntax.code(
-            "window.__TAURI__.core.invoke('fluxer_poll_ip_authorization', {request: {ticket {0} } })",
+            "window.__TAURI__.core.invoke('fluxer_poll_ip_authorization', {request: {ticket: {0}}})",
             ticket
         );
         
