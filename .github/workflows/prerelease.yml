@@ -41,6 +41,18 @@ jobs:
       - name: Compile Haxe frontend
         run: haxe html5.hxml -v
 
+      - name: Create HTML5 entrypoint
+        shell: bash
+        run: |
+          mkdir -p build/html5
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html lang="en">' \
+            '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>659</title></head>' \
+            '<body><script src="Main.js"></script></body>' \
+            '</html>' \
+            > build/html5/index.html -v
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
