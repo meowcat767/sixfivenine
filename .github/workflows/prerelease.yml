@@ -39,7 +39,7 @@ jobs:
           haxelib install haxeui-html5 --always
 
       - name: Compile Haxe frontend
-        run: haxe html5.hxml
+        run: haxe html5.hxml -v
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
