@@ -1,0 +1,176 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<vbox width="100%" height="100%"
+    style="background-color: #17191f;">
+
+    <!-- Main application -->
+    <hbox width="100%" height="100%" style="spacing: 0;">
+
+        <!-- Server sidebar -->
+        <vbox width="68px" height="100%"
+            style="background-color: #111318; padding: 10px; spacing: 10px;">
+
+            <button id="homeButton" width="48px" height="48px"
+                text="659"
+                style="background-color: #5865f2; color: white;"/>
+
+            <button text="+" width="48px" height="48px"/>
+            <button text="⌕" width="48px" height="48px"/>
+
+            <spacer/>
+
+            <button id="settingsButton" text="⚙"
+                width="48px" height="48px"/>
+
+        </vbox>
+
+        <!-- Channel sidebar -->
+        <vbox width="240px" height="100%"
+            style="background-color: #202229; spacing: 6px;">
+
+            <hbox width="100%" height="48px"
+                style="padding: 12px;">
+
+                <label text="Fluxer"
+                    style="font-size: 18px; font-weight: bold; color: white;"/>
+
+                <spacer/>
+
+                <button text="⌄" width="32px"/>
+
+            </hbox>
+
+            <divider/>
+
+            <button id="friendsButton" text="Friends"
+                width="100%"/>
+
+            <button id="nitroButton" text="Nitro"
+                width="100%"/>
+
+            <label text="DIRECT MESSAGES"
+                style="color: #858995; padding: 10px;"/>
+
+            <button text="●  Alex"
+                width="100%"/>
+
+            <button text="●  Sam"
+                width="100%"/>
+
+            <button text="●  Jamie"
+                width="100%"/>
+
+            <spacer/>
+
+            <!-- Current user -->
+            <hbox width="100%" height="60px"
+                style="background-color: #292c35; padding: 8px;">
+
+                <label text="CHANGEME"
+                    style="font-size: 24px;"/>
+
+                <vbox width="100%">
+                    <label id="currentUsername"
+                        text="User"
+                        style="color: white; font-weight: bold;"/>
+
+                    <label text="Online"
+                        style="color: #43b581;"/>
+                </vbox>
+
+                <button id="userSettingsButton"
+                    text="⚙" width="32px"/>
+
+            </hbox>
+
+        </vbox>
+
+        <!-- Main chat -->
+        <vbox width="100%" height="100%"
+            style="background-color: #292c35; spacing: 0;">
+
+            <!-- Channel header -->
+            <hbox width="100%" height="48px"
+                style="padding: 10px; background-color: #292c35;">
+
+                <label text="#"
+                    style="font-size: 20px; color: #858995;"/>
+
+                <label id="channelTitle"
+                    text="general"
+                    style="font-size: 16px; font-weight: bold; color: white;"/>
+
+                <spacer/>
+
+                <button text="🔍"/>
+                <button text="☰"/>
+
+            </hbox>
+
+            <divider/>
+
+            <!-- Messages -->
+            <vbox id="messageList"
+                width="100%" height="100%"
+                style="padding: 20px; spacing: 18px;">
+
+                <spacer/>
+
+                <label text="Welcome to Fluxer!"
+                    style="font-size: 26px; font-weight: bold; color: white;"/>
+
+                <label text="This is the beginning of #general."
+                    style="color: #b5bac1;"/>
+
+                <divider/>
+
+                <hbox width="100%">
+                    <label text="CHANGEME"
+                        style="font-size: 30px;"/>
+
+                    <vbox width="100%">
+                        <label text="659"
+                            style="font-weight: bold; color: #ffffff;"/>
+
+                        <label text="TEST123"
+                            style="color: #dbdee1;"/>
+                    </vbox>
+                </hbox>
+
+                <hbox width="100%">
+                    <label text="CHANGEME"
+                        style="font-size: 30px;"/>
+
+                    <vbox width="100%">
+                        <label text="Alex"
+                            style="font-weight: bold; color: #ffffff;"/>
+
+                        <label text="TEST123"
+                            style="color: #dbdee1;"/>
+                    </vbox>
+                </hbox>
+
+            </vbox>
+
+            <!-- Message composer -->
+            <hbox width="100%" height="60px"
+                style="padding: 10px; background-color: #292c35;">
+
+                <button text="+"/>
+
+                <textfield id="messageInput"
+                    width="100%"
+                    placeholder="Message #general"
+                    style="background-color: #383b45; color: white;"/>
+
+                <button id="sendButton"
+                    text="➤"
+                    style="background-color: #5865f2; color: white;"/>
+
+            </hbox>
+
+        </vbox>
+
+    </hbox>
+
+</vbox>
